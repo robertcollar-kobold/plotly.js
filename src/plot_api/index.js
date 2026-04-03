@@ -23,6 +23,7 @@ exports.addFrames = main.addFrames;
 exports.deleteFrames = main.deleteFrames;
 exports.animate = main.animate;
 exports.setPlotConfig = main.setPlotConfig;
+exports.updateImages = main.updateImages;
 
 var getGraphDiv = require('../lib/dom').getGraphDiv;
 var eraseActiveShape = require('../components/shapes/draw').eraseActiveShape;
