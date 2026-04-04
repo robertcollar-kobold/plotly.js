@@ -3806,6 +3806,42 @@ function makePlotFramework(gd) {
     gd.emit('plotly_framework');
 }
 
+/**
+ * Plotly.updateImages: Surgically update layout images without triggering
+ * a full relayout or trace redraw. Designed for use during plotly_relayouting
+ * (e.g., tiled image pyramids that swap tiles on zoom/pan).
+ *
+ * @param {HTMLElement|string} gd - plot div or its id
+ * @param {Array} imageList - new images array (same format as layout.images)
+ * @returns {Promise<HTMLElement>}
+ */
+function updateImages(gd, imageList) {
+    gd = Lib.getGraphDiv(gd);
+
+    var layout = gd.layout;
+    var fullLayout = gd._fullLayout;
+
+    // Update user layout
+    layout.images = imageList;
+
+    // Clear stale _imgIndices on all axes before re-supplying defaults,
+    // since imageDefaults pushes to these arrays
+    var axList = Axes.list(gd);
+    for(var i = 0; i < axList.length; i++) {
+        axList[i]._imgIndices = [];
+    }
+
+    // Re-run image defaults only (populates _imgIndices, validates refs)
+    var supplyImageDefaults = Registry.getComponentMethod('images', 'supplyLayoutDefaults');
+    supplyImageDefaults(layout, fullLayout);
+
+    // Draw images only — no trace redraw, no axis processing
+    var drawImages = Registry.getComponentMethod('images', 'draw');
+    drawImages(gd);
+
+    return Plots.previousPromises(gd) || Promise.resolve(gd);
+}
+
 exports.animate = animate;
 exports.addFrames = addFrames;
 exports.deleteFrames = deleteFrames;
@@ -3828,6 +3864,7 @@ exports.restyle = restyle;
 exports.setPlotConfig = setPlotConfig;
 
 exports.update = update;
+exports.updateImages = updateImages;
 
 exports._guiRelayout = guiEdit(relayout);
 exports._guiRestyle = guiEdit(restyle);

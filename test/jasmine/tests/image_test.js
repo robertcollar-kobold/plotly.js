@@ -9,6 +9,7 @@ var d3SelectAll = require('../../strict-d3').selectAll;
 var createGraphDiv = require('../assets/create_graph_div');
 var destroyGraphDiv = require('../assets/destroy_graph_div');
 
+var subroutines = require('../../../src/plot_api/subroutines');
 
 var customAssertions = require('../assets/custom_assertions');
 var assertHoverLabelContent = customAssertions.assertHoverLabelContent;
@@ -693,5 +694,92 @@ describe('image hover:', function() {
                 .then(done, done.fail);
             });
         });
+    });
+});
+
+describe('Plotly.updateImages', function() {
+    'use strict';
+
+    var gd;
+    var imgSelector = 'image';
+
+    beforeEach(function() {
+        gd = createGraphDiv();
+    });
+
+    afterEach(destroyGraphDiv);
+
+    function countImages() {
+        return d3SelectAll(imgSelector).size();
+    }
+
+    function makeImage(x, y, sizex, sizey) {
+        return {
+            source: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
+            xref: 'x',
+            yref: 'y',
+            x: x || 0,
+            y: y || 1,
+            sizex: sizex || 0.5,
+            sizey: sizey || 0.5,
+            sizing: 'stretch',
+            layer: 'below'
+        };
+    }
+
+    it('should add images to an empty plot', function(done) {
+        Plotly.newPlot(gd, [{x: [1, 2], y: [1, 2]}])
+        .then(function() {
+            expect(countImages()).toBe(0);
+            return Plotly.updateImages(gd, [makeImage()]);
+        })
+        .then(function() {
+            expect(countImages()).toBe(1);
+        })
+        .then(done, done.fail);
+    });
+
+    it('should add, increase, and remove images', function(done) {
+        Plotly.newPlot(gd, [{x: [1, 2], y: [1, 2]}])
+        .then(function() {
+            return Plotly.updateImages(gd, [makeImage(0, 1)]);
+        })
+        .then(function() {
+            expect(countImages()).toBe(1);
+            return Plotly.updateImages(gd, [makeImage(0, 1), makeImage(0.5, 1)]);
+        })
+        .then(function() {
+            expect(countImages()).toBe(2);
+            return Plotly.updateImages(gd, []);
+        })
+        .then(function() {
+            expect(countImages()).toBe(0);
+        })
+        .then(done, done.fail);
+    });
+
+    it('should not call drawData (no trace redraw)', function(done) {
+        spyOn(subroutines, 'drawData').and.callThrough();
+
+        Plotly.newPlot(gd, [{x: [1, 2], y: [1, 2]}])
+        .then(function() {
+            subroutines.drawData.calls.reset();
+            return Plotly.updateImages(gd, [makeImage()]);
+        })
+        .then(function() {
+            expect(subroutines.drawData).not.toHaveBeenCalled();
+            expect(countImages()).toBe(1);
+        })
+        .then(done, done.fail);
+    });
+
+    it('should return a promise', function(done) {
+        Plotly.newPlot(gd, [{x: [1, 2], y: [1, 2]}])
+        .then(function() {
+            var result = Plotly.updateImages(gd, [makeImage()]);
+            expect(typeof result.then).toBe('function');
+            return result;
+        })
+        .then(done, done.fail);
     });
 });
